@@ -1,0 +1,333 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="text-verde mb-2">🎉 Eventos y Actividades</h1>
+            <p class="lead text-muted">Presentaciones, clubes de lectura y actividades culturales en nuestra librería</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="btn-group" role="group">
+                <a href="{% url 'eventos' %}?filtro=proximos" 
+                   class="btn btn-sm {% if filtro_actual == 'proximos' %}btn-verde{% else %}btn-outline-verde{% endif %}">
+                    Próximos
+                </a>
+                <a href="{% url 'eventos' %}?filtro=todos" 
+                   class="btn btn-sm {% if filtro_actual == 'todos' %}btn-verde{% else %}btn-outline-verde{% endif %}">
+                    Todos
+                </a>
+                <a href="{% url 'eventos' %}?filtro=pasados" 
+                   class="btn btn-sm {% if filtro_actual == 'pasados' %}btn-verde{% else %}btn-outline-verde{% endif %}">
+                    Pasados
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros por categoría -->
+    <div class="card mb-4">
+        <div class="card-body py-2">
+            <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-sm btn-verde active" data-categoria="todos">Todas las categorías</button>
+                <button class="btn btn-sm btn-outline-verde" data-categoria="PRESENTACION">Presentaciones</button>
+                <button class="btn btn-sm btn-outline-verde" data-categoria="CLUB_LECTURA">Clubes de Lectura</button>
+                <button class="btn btn-sm btn-outline-verde" data-categoria="TALLER">Talleres</button>
+                <button class="btn btn-sm btn-outline-verde" data-categoria="FIRMA">Firmas</button>
+                <button class="btn btn-sm btn-outline-verde" data-categoria="CONFERENCIA">Conferencias</button>
+                <button class="btn btn-sm btn-outline-verde" data-categoria="LANZAMIENTO">Lanzamientos</button>
+                <button class="btn btn-sm btn-outline-verde" data-categoria="INFANTIL">Infantil</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lista de Eventos -->
+    {% if eventos %}
+    <div class="row">
+        {% for evento in eventos %}
+        <div class="col-md-6 col-lg-4 mb-4 evento-card" data-categoria="{{ evento.categoria|default:'' }}">
+            <div class="card h-100 shadow-sm">
+                <!-- Badge de categoría -->
+                <div class="position-absolute top-0 start-0 m-2">
+                    <span class="badge 
+                        {% if evento.categoria == 'PRESENTACION' %}bg-primary
+                        {% elif evento.categoria == 'CLUB_LECTURA' %}bg-success
+                        {% elif evento.categoria == 'TALLER' %}bg-warning text-dark
+                        {% elif evento.categoria == 'FIRMA' %}bg-info
+                        {% elif evento.categoria == 'CONFERENCIA' %}bg-purple
+                        {% elif evento.categoria == 'LANZAMIENTO' %}bg-orange
+                        {% elif evento.categoria == 'INFANTIL' %}bg-pink
+                        {% else %}bg-secondary{% endif %}">
+                        {{ evento.get_categoria_display|default:"Evento" }}
+                    </span>
+                </div>
+                
+                <!-- Imagen del evento -->
+                {% if evento.imagen %}
+                <img src="{{ evento.imagen.url }}" class="card-img-top" alt="{{ evento.titulo }}" style="height: 180px; object-fit: cover;">
+                {% else %}
+                <div class="card-img-top bg-verde text-white d-flex align-items-center justify-content-center" style="height: 180px;">
+                    <i class="fas fa-calendar-alt fa-3x"></i>
+                </div>
+                {% endif %}
+                
+                <!-- Contenido -->
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ evento.titulo }}</h5>
+                    <p class="card-text flex-grow-1"><small>{{ evento.descripcion|truncatewords:20 }}</small></p>
+                    
+                    <!-- PRECIO -->
+                    {% if evento.precio and evento.precio > 0 %}
+                    <div class="mb-2">
+                        <span class="badge bg-success">
+                            <i class="fas fa-tag"></i> ${{ evento.precio }}
+                        </span>
+                    </div>
+                    {% else %}
+                    <div class="mb-2">
+                        <span class="badge bg-info">
+                            <i class="fas fa-tag"></i> Gratuito
+                        </span>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- CAPACIDAD -->
+                    {% if evento.capacidad %}
+                    <div class="mb-2">
+                        <small class="text-muted">
+                            <i class="fas fa-users"></i> Capacidad: {{ evento.capacidad }} personas
+                        </small>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mt-auto">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <small class="text-muted d-block">
+                                    <i class="fas fa-calendar"></i> {{ evento.fecha|date:"d M Y" }}
+                                </small>
+                                <small class="text-muted d-block">
+                                    <i class="fas fa-clock"></i> {{ evento.fecha|time:"H:i" }} hrs
+                                </small>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted d-block">
+                                    <i class="fas fa-map-marker-alt"></i> {{ evento.ubicacion|truncatechars:15 }}
+                                </small>
+                                {% if evento.activo %}
+                                <small class="text-success d-block">
+                                    <i class="fas fa-check-circle"></i> Activo
+                                </small>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Footer con acciones -->
+                <div class="card-footer bg-light py-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            {% if evento.fecha|date:'Y-m-d' >= hoy %}
+                            <span class="badge bg-success">Próximo</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Finalizado</span>
+                            {% endif %}
+                        </div>
+                        <div>
+                            {% if evento.fecha|date:'Y-m-d' >= hoy %}
+                            <button class="btn btn-sm btn-verde btn-inscribirse" data-evento-id="{{ evento.eventoid }}">
+                                <i class="fas fa-check-circle"></i> Inscribirse
+                            </button>
+                            {% else %}
+                            <button class="btn btn-sm btn-outline-secondary" disabled>
+                                <i class="fas fa-calendar-times"></i> Finalizado
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info text-center">
+        <div class="py-5">
+            <i class="fas fa-calendar-times fa-4x mb-3 text-muted"></i>
+            <h4>No hay eventos programados</h4>
+            <p class="mb-3">{% if filtro_actual == 'proximos' %}No hay eventos próximos programados{% elif filtro_actual == 'pasados' %}No hay eventos pasados{% else %}No hay eventos disponibles{% endif %}</p>
+            <a href="{% url 'eventos' %}?filtro=todos" class="btn btn-verde">Ver todos los eventos</a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Calendario de eventos próximos -->
+    {% if eventos and filtro_actual == 'proximos' %}
+    <div class="row mt-5">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-verde text-white">
+                    <h6 class="mb-0"><i class="fas fa-calendar-check"></i> Próximos Eventos</h6>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        {% for evento in eventos|slice:":5" %}
+                        <div class="list-group-item border-0 px-0 py-2">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">{{ evento.titulo|truncatechars:30 }}</h6>
+                                    <small class="text-muted">
+                                        {{ evento.fecha|date:"d M" }} • {{ evento.fecha|time:"H:i" }}
+                                    </small>
+                                    <br>
+                                    <small class="text-muted">
+                                        {{ evento.get_categoria_display|default:"Evento" }}
+                                    </small>
+                                </div>
+                                <span class="badge bg-verde">Próximo</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-8">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h4 class="text-verde mb-3">¿Quieres organizar un evento con nosotros?</h4>
+                    <p class="mb-3">En Librería AJMG contamos con el espacio y la experiencia para hacer de tu evento un éxito:</p>
+                    <ul class="mb-3">
+                        <li><strong>Presentaciones de libros</strong> con espacio para 50 personas</li>
+                        <li><strong>Clubes de lectura</strong> semanales y mensuales</li>
+                        <li><strong>Talleres literarios</strong> para todas las edades</li>
+                        <li><strong>Firmas de autores</strong> con área de ventas incluida</li>
+                        <li><strong>Charlas y conferencias</strong> sobre temas literarios</li>
+                        <li><strong>Eventos infantiles</strong> con actividades educativas</li>
+                        <li><strong>Lanzamientos editoriales</strong> con cobertura mediática</li>
+                    </ul>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'contacto' %}" class="btn btn-verde">
+                            <i class="fas fa-envelope"></i> Contáctanos
+                        </a>
+                        <a href="tel:+525512345678" class="btn btn-outline-verde">
+                            <i class="fas fa-phone"></i> Llamar ahora
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Filtros por categoría
+    const botonesCategoria = document.querySelectorAll('[data-categoria]');
+    const eventosCards = document.querySelectorAll('.evento-card');
+    
+    botonesCategoria.forEach(boton => {
+        boton.addEventListener('click', function() {
+            // Remover clase active de todos los botones
+            botonesCategoria.forEach(btn => {
+                btn.classList.remove('active', 'btn-verde');
+                btn.classList.add('btn-outline-verde');
+            });
+            
+            // Agregar active al botón clickeado
+            this.classList.add('active', 'btn-verde');
+            this.classList.remove('btn-outline-verde');
+            
+            const categoria = this.getAttribute('data-categoria');
+            
+            // Filtrar eventos
+            eventosCards.forEach(card => {
+                const cardCategoria = card.getAttribute('data-categoria');
+                
+                if (categoria === 'todos' || cardCategoria === categoria) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+    });
+    
+    // Botón de inscripción
+    const botonesInscripcion = document.querySelectorAll('.btn-inscribirse');
+    botonesInscripcion.forEach(boton => {
+        boton.addEventListener('click', function() {
+            const eventoId = this.getAttribute('data-evento-id');
+            
+            if (!confirm('¿Deseas inscribirte a este evento? Te contactaremos para confirmar tu asistencia.')) {
+                return;
+            }
+            
+            // Simular inscripción
+            this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Procesando...';
+            this.disabled = true;
+            
+            setTimeout(() => {
+                this.innerHTML = '<i class="fas fa-check"></i> Inscrito';
+                this.classList.remove('btn-verde');
+                this.classList.add('btn-success');
+                
+                // Mostrar mensaje de éxito
+                const alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-success alert-dismissible fade show mt-3';
+                alertDiv.innerHTML = `
+                    <strong>¡Inscripción exitosa!</strong> Te hemos enviado un correo de confirmación.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                this.closest('.card').appendChild(alertDiv);
+                
+                // Auto-ocultar mensaje después de 5 segundos
+                setTimeout(() => {
+                    const bsAlert = new bootstrap.Alert(alertDiv);
+                    bsAlert.close();
+                }, 5000);
+            }, 1500);
+        });
+    });
+});
+</script>
+
+<style>
+.bg-purple {
+    background-color: #6f42c1 !important;
+}
+.bg-orange {
+    background-color: #fd7e14 !important;
+}
+.bg-pink {
+    background-color: #e83e8c !important;
+}
+.evento-card {
+    transition: transform 0.3s ease;
+}
+.evento-card:hover {
+    transform: translateY(-5px);
+}
+.list-group-item:first-child {
+    border-top: none;
+}
+.list-group-item:last-child {
+    border-bottom: none;
+}
+.card-img-top {
+    border-radius: 8px 8px 0 0;
+}
+.badge {
+    font-size: 0.7em;
+    font-weight: 500;
+}
+.spinner-border {
+    width: 1rem;
+    height: 1rem;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,289 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Encabezado con búsqueda -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="text-verde mb-2">📖 Blog Literario</h1>
+            <p class="lead text-muted">Artículos, reseñas y noticias sobre el mundo de los libros</p>
+        </div>
+        <div class="col-md-4">
+            <form method="get" class="d-flex">
+                <input type="text" class="form-control me-2" name="buscar" placeholder="🔍 Buscar artículos..." 
+                       value="{{ busqueda_actual|default:'' }}">
+                <button type="submit" class="btn btn-verde">Buscar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Filtros de categorías -->
+    {% if categorias %}
+    <div class="card mb-4">
+        <div class="card-body py-2">
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'blog' %}" class="btn btn-sm {% if not categoria_actual %}btn-verde{% else %}btn-outline-verde{% endif %}">
+                    Todas
+                </a>
+                {% for categoria in categorias %}
+                <a href="{% url 'blog' %}?categoria={{ categoria.0 }}" 
+                   class="btn btn-sm {% if categoria_actual == categoria.0 %}btn-verde{% else %}btn-outline-verde{% endif %}">
+                    {{ categoria.1 }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Entradas Destacadas -->
+    {% if destacadas %}
+    <h3 class="text-verde mb-3">⭐ Destacados</h3>
+    <div class="row mb-5">
+        {% for entrada in destacadas %}
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 shadow-lg border-verde">
+                {% if entrada.imagen %}
+                <img src="{{ entrada.imagen.url }}" class="card-img-top" alt="{{ entrada.titulo }}" style="height: 200px; object-fit: cover;">
+                {% else %}
+                <div class="card-img-top bg-verde text-white d-flex align-items-center justify-content-center" style="height: 200px;">
+                    <i class="fas fa-book-open fa-3x"></i>
+                </div>
+                {% endif %}
+                
+                <div class="card-body d-flex flex-column">
+                    <!-- CATEGORÍA -->
+                    <span class="badge bg-verde mb-2">
+                        {{ entrada.get_categoria_display|default:"General" }}
+                    </span>
+                    
+                    <h5 class="card-title">{{ entrada.titulo }}</h5>
+                    
+                    <!-- RESUMEN -->
+                    {% if entrada.resumen %}
+                    <p class="card-text flex-grow-1">{{ entrada.resumen|truncatewords:25 }}</p>
+                    {% else %}
+                    <p class="card-text flex-grow-1">{{ entrada.contenido|truncatewords:25 }}</p>
+                    {% endif %}
+                    
+                    <div class="mt-auto">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                <i class="fas fa-user-edit"></i> {{ entrada.autor.username }}
+                            </small>
+                            <small class="text-muted">
+                                <i class="fas fa-calendar"></i> {{ entrada.fechapublicacion|date:"d M" }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-footer bg-transparent border-top-0">
+                    <button class="btn btn-outline-verde w-100" 
+                            onclick="mostrarContenidoCompleto('{{ entrada.titulo|escapejs }}', '{{ entrada.contenido|escapejs }}', '{{ entrada.get_categoria_display|escapejs }}', '{{ entrada.autor.username|escapejs }}', '{{ entrada.fechapublicacion|date:"d M Y"|escapejs }}')">
+                        Leer Artículo →
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Todas las Entradas -->
+    <h3 class="text-verde mb-3">📰 Todas las Publicaciones</h3>
+    
+    {% if entradas %}
+    <div class="row">
+        {% for entrada in entradas %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 shadow-sm">
+                {% if entrada.imagen %}
+                <img src="{{ entrada.imagen.url }}" class="card-img-top" alt="{{ entrada.titulo }}" style="height: 180px; object-fit: cover;">
+                {% else %}
+                <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 180px;">
+                    <i class="fas fa-newspaper fa-2x text-muted"></i>
+                </div>
+                {% endif %}
+                
+                <div class="card-body d-flex flex-column">
+                    <!-- CATEGORÍA -->
+                    <span class="badge bg-secondary mb-2">
+                        {{ entrada.get_categoria_display|default:"General" }}
+                    </span>
+                    
+                    <h6 class="card-title">{{ entrada.titulo }}</h6>
+                    
+                    <!-- RESUMEN -->
+                    {% if entrada.resumen %}
+                    <p class="card-text flex-grow-1"><small>{{ entrada.resumen|truncatewords:20 }}</small></p>
+                    {% else %}
+                    <p class="card-text flex-grow-1"><small>{{ entrada.contenido|truncatewords:20 }}</small></p>
+                    {% endif %}
+                    
+                    <div class="mt-auto">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                <i class="fas fa-user"></i> {{ entrada.autor.username|truncatechars:10 }}
+                            </small>
+                            <small class="text-muted">
+                                {{ entrada.fechapublicacion|date:"d M Y" }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-footer bg-light py-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">
+                            {% if entrada.activo %}
+                            <span class="text-success">● Publicado</span>
+                            {% else %}
+                            <span class="text-warning">● Borrador</span>
+                            {% endif %}
+                        </small>
+                        <button class="btn btn-sm btn-outline-verde" 
+                                onclick="mostrarContenidoCompleto('{{ entrada.titulo|escapejs }}', '{{ entrada.contenido|escapejs }}', '{{ entrada.get_categoria_display|escapejs }}', '{{ entrada.autor.username|escapejs }}', '{{ entrada.fechapublicacion|date:"d M Y"|escapejs }}')">
+                            Leer
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info text-center">
+        <div class="py-5">
+            <i class="fas fa-newspaper fa-4x mb-3 text-muted"></i>
+            <h4>No hay publicaciones disponibles</h4>
+            <p class="mb-3">{% if busqueda_actual %}No se encontraron resultados para "{{ busqueda_actual }}"{% else %}Aún no hay artículos publicados{% endif %}</p>
+            {% if busqueda_actual %}
+            <a href="{% url 'blog' %}" class="btn btn-verde">Ver todos los artículos</a>
+            {% else %}
+            <a href="{% url 'inicio' %}" class="btn btn-verde">Volver al Inicio</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Newsletter -->
+    <div class="row mt-5">
+        <div class="col-md-8 mx-auto">
+            <div class="card border-verde">
+                <div class="card-body text-center">
+                    <h4 class="text-verde mb-3">📧 Suscríbete a nuestro Newsletter</h4>
+                    <p class="mb-3">Recibe las últimas novedades, reseñas de libros y artículos del blog directamente en tu email.</p>
+                    <div class="input-group input-group-lg">
+                        <input type="email" class="form-control" placeholder="tu@email.com" aria-label="Email">
+                        <button class="btn btn-verde" type="button">Suscribirse</button>
+                    </div>
+                    <small class="text-muted mt-2 d-block">Sin spam, solo contenido de calidad. Puedes darte de baja cuando quieras.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para ver contenido completo del blog -->
+<div class="modal fade" id="modalBlog" tabindex="-1" aria-labelledby="modalBlogLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-verde text-white">
+                <h5 class="modal-title" id="modalBlogTitulo"></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <span class="badge bg-info" id="modalBlogCategoria"></span>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <small class="text-muted">
+                            Por: <span id="modalBlogAutor"></span> | 
+                            <span id="modalBlogFecha"></span>
+                        </small>
+                    </div>
+                </div>
+                <div id="modalBlogContenido" class="blog-contenido"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-verde" onclick="compartirArticulo()">
+                    <i class="fas fa-share-alt"></i> Compartir
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Función para mostrar contenido completo del blog
+function mostrarContenidoCompleto(titulo, contenido, categoria, autor, fecha) {
+    document.getElementById('modalBlogTitulo').textContent = titulo;
+    document.getElementById('modalBlogCategoria').textContent = categoria;
+    document.getElementById('modalBlogAutor').textContent = autor;
+    document.getElementById('modalBlogFecha').textContent = fecha;
+    document.getElementById('modalBlogContenido').innerHTML = contenido.replace(/\n/g, '<br>');
+    
+    const modal = new bootstrap.Modal(document.getElementById('modalBlog'));
+    modal.show();
+}
+
+// Función para compartir artículo
+function compartirArticulo() {
+    const titulo = document.getElementById('modalBlogTitulo').textContent;
+    const url = window.location.href;
+    
+    if (navigator.share) {
+        navigator.share({
+            title: titulo,
+            url: url
+        });
+    } else {
+        // Copiar al portapapeles
+        navigator.clipboard.writeText(`${titulo} - ${url}`);
+        alert('Enlace copiado al portapapeles');
+    }
+}
+</script>
+
+<style>
+.border-verde {
+    border-color: var(--verde-principal) !important;
+}
+.card-img-top {
+    border-radius: 8px 8px 0 0;
+}
+.shadow-lg {
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1) !important;
+}
+.badge {
+    font-size: 0.7em;
+    font-weight: 500;
+}
+.btn-sm {
+    padding: 4px 12px;
+    font-size: 13px;
+}
+.blog-contenido {
+    line-height: 1.8;
+    font-size: 16px;
+}
+.blog-contenido h3 {
+    color: var(--verde-principal);
+    margin-top: 20px;
+    margin-bottom: 10px;
+}
+.blog-contenido p {
+    margin-bottom: 15px;
+}
+.blog-contenido ul, .blog-contenido ol {
+    padding-left: 20px;
+    margin-bottom: 15px;
+}
+.blog-contenido li {
+    margin-bottom: 5px;
+}
+</style>
+{% endblock %}
